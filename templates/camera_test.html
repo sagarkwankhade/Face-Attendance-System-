@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test - Face Recognition System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="gradient-bg">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark bg-opacity-75">
+            <div class="container">
+                <a class="navbar-brand" href="{{ url_for('index') }}">
+                    <i class="fas fa-user-check me-2"></i>Face Attendance System
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="{{ url_for('index') }}">
+                        <i class="fas fa-home me-1"></i>Dashboard
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mt-4">
+            <div class="card bg-dark bg-opacity-75 text-white">
+                <div class="card-body">
+                    <h4 class="card-title">
+                        <i class="fas fa-video me-2"></i>Camera Test
+                    </h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Browser Camera Test</h5>
+                            <video id="browser-camera" class="camera-feed" autoplay muted></video>
+                            <div class="mt-3">
+                                <button id="start-browser-camera" class="btn btn-primary">
+                                    <i class="fas fa-video me-2"></i>Start Browser Camera
+                                </button>
+                                <button id="stop-browser-camera" class="btn btn-secondary">
+                                    <i class="fas fa-video-slash me-2"></i>Stop Browser Camera
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5>Server Camera Feed</h5>
+                            <div id="server-camera-feed" class="camera-container">
+                                <div class="camera-placeholder">
+                                    <i class="fas fa-video fa-3x mb-3"></i>
+                                    <p>Server camera feed will appear here</p>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <button id="start-server-camera" class="btn btn-success">
+                                    <i class="fas fa-server me-2"></i>Start Server Camera
+                                </button>
+                                <button id="stop-server-camera" class="btn btn-danger">
+                                    <i class="fas fa-stop me-2"></i>Stop Server Camera
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h6>Debug Information</h6>
+                        <div id="debug-info" class="alert alert-info">
+                            <p><strong>Camera Status:</strong> <span id="camera-status">Not started</span></p>
+                            <p><strong>Frame Count:</strong> <span id="frame-count">0</span></p>
+                            <p><strong>Last Error:</strong> <span id="last-error">None</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let browserStream = null;
+        let frameCount = 0;
+
+        // DOM elements
+        const browserCamera = document.getElementById('browser-camera');
+        const startBrowserCamera = document.getElementById('start-browser-camera');
+        const stopBrowserCamera = document.getElementById('stop-browser-camera');
+        const startServerCamera = document.getElementById('start-server-camera');
+        const stopServerCamera = document.getElementById('stop-server-camera');
+        const cameraStatus = document.getElementById('camera-status');
+        const frameCountEl = document.getElementById('frame-count');
+        const lastError = document.getElementById('last-error');
+
+        // Browser camera controls
+        startBrowserCamera.addEventListener('click', async () => {
+            try {
+                browserStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                browserCamera.srcObject = browserStream;
+                updateDebug('Browser camera started', 'success');
+            } catch (error) {
+                updateDebug('Browser camera error: ' + error.message, 'error');
+            }
+        });
+
+        stopBrowserCamera.addEventListener('click', () => {
+            if (browserStream) {
+                browserStream.getTracks().forEach(track => track.stop());
+                browserCamera.srcObject = null;
+                updateDebug('Browser camera stopped', 'info');
+            }
+        });
+
+        // Server camera controls
+        startServerCamera.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/start_camera');
+                const data = await response.json();
+                updateDebug('Server camera: ' + data.message, data.status === 'success' ? 'success' : 'error');
+            } catch (error) {
+                updateDebug('Server camera error: ' + error.message, 'error');
+            }
+        });
+
+        stopServerCamera.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/stop_camera');
+                const data = await response.json();
+                updateDebug('Server camera: ' + data.message, data.status === 'success' ? 'success' : 'error');
+            } catch (error) {
+                updateDebug('Server camera error: ' + error.message, 'error');
+            }
+        });
+
+        // Socket event listeners
+        socket.on('camera_frame', function(data) {
+            frameCount++;
+            const img = document.createElement('img');
+            img.src = 'data:image/jpeg;base64,' + data.frame;
+            img.className = 'camera-feed';
+            
+            const container = document.getElementById('server-camera-feed');
+            const placeholder = container.querySelector('.camera-placeholder');
+            if (placeholder) {
+                placeholder.style.display = 'none';
+            }
+            
+            const existingFeed = container.querySelector('.camera-feed');
+            if (existingFeed) {
+                existingFeed.replaceWith(img);
+            } else {
+                container.appendChild(img);
+            }
+            
+            updateDebug('Receiving server frames', 'success');
+        });
+
+        socket.on('camera_error', function(data) {
+            updateDebug('Camera error: ' + data.message, 'error');
+        });
+
+        socket.on('status_update', function(data) {
+            updateDebug(data.message, data.type || 'info');
+        });
+
+        function updateDebug(message, type) {
+            const timestamp = new Date().toLocaleTimeString();
+            cameraStatus.textContent = message;
+            frameCountEl.textContent = frameCount;
+            lastError.textContent = message;
+            
+            const alertClass = type === 'error' ? 'alert-danger' : 
+                              type === 'success' ? 'alert-success' : 'alert-info';
+            
+            const debugInfo = document.getElementById('debug-info');
+            debugInfo.className = `alert ${alertClass}`;
+            debugInfo.innerHTML = `<p><strong>${timestamp}:</strong> ${message}</p>`;
+        }
+
+        // Initialize
+        updateDebug('Camera test page loaded', 'info');
+    </script>
+</body>
+</html>

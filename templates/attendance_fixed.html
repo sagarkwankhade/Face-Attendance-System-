@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Attendance - Fixed Camera</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #fda085 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .gradient-bg {
+            min-height: 100vh;
+            position: relative;
+        }
+        .camera-container {
+            position: relative;
+            width: 640px;
+            height: 480px;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #000;
+        }
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .status-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="gradient-bg">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark bg-opacity-75">
+            <div class="container">
+                <a class="navbar-brand" href="/">
+                    <i class="fas fa-user-check me-2"></i>Face Attendance System
+                </a>
+            </div>
+        </nav>
+
+        <div class="container mt-4">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card bg-dark bg-opacity-75 text-white">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="fas fa-video me-2"></i>Live Camera Feed
+                            </h4>
+                            
+                            <div class="camera-container">
+                                <img id="camera-feed" class="camera-feed" style="display: none;">
+                                <div id="camera-placeholder" style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                                    <i class="fas fa-video fa-3x mb-3 text-muted"></i>
+                                    <p class="text-muted">Camera feed will appear here</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="row">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label text-white">Subject</label>
+                                        <select id="subject-select" class="form-select">
+                                            <option value="Cognitive Technology">Cognitive Technology</option>
+                                            <option value="Wireless Sensor Network">Wireless Sensor Network</option>
+                                            <option value="Ethics In Data Science">Ethics In Data Science</option>
+                                            <option value="Data Modelling and Visualisation">Data Modelling and Visualisation</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label text-white">Landmarks</label>
+                                        <div class="form-check form-switch mt-2">
+                                            <input class="form-check-input" type="checkbox" id="landmark-toggle" checked>
+                                            <label class="form-check-label text-white" for="landmark-toggle">
+                                                Show Face Landmarks
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                                    <button id="start-camera" class="btn btn-primary">
+                                        <i class="fas fa-video me-2"></i>Start Camera
+                                    </button>
+                                    <button id="stop-camera" class="btn btn-secondary" disabled>
+                                        <i class="fas fa-video-slash me-2"></i>Stop Camera
+                                    </button>
+                                    <button id="start-recognition" class="btn btn-success" disabled>
+                                        <i class="fas fa-user-check me-2"></i>Start Recognition
+                                    </button>
+                                    <button id="stop-recognition" class="btn btn-danger" disabled>
+                                        <i class="fas fa-stop me-2"></i>Stop Recognition
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="status-indicator" class="status-indicator">
+                                <i class="fas fa-circle text-secondary"></i> Ready
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card bg-dark bg-opacity-75 text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-chart-line me-2"></i>Status & Logs
+                            </h5>
+                            
+                            <div id="status-logs" style="height: 300px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 5px; padding: 10px;">
+                                <div class="text-muted">System ready. Click "Start Camera" to begin.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cameraActive = false;
+        let recognitionActive = false;
+        let frameInterval = null;
+
+        // DOM elements
+        const startCameraBtn = document.getElementById('start-camera');
+        const stopCameraBtn = document.getElementById('stop-camera');
+        const startRecognitionBtn = document.getElementById('start-recognition');
+        const stopRecognitionBtn = document.getElementById('stop-recognition');
+        const landmarkToggle = document.getElementById('landmark-toggle');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusLogs = document.getElementById('status-logs');
+        const cameraFeed = document.getElementById('camera-feed');
+        const cameraPlaceholder = document.getElementById('camera-placeholder');
+
+        // Camera controls
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/start_camera');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    cameraActive = true;
+                    startCameraBtn.disabled = true;
+                    stopCameraBtn.disabled = false;
+                    startRecognitionBtn.disabled = false;
+                    updateStatus('Camera started', 'success');
+                    updateStatusIndicator('Camera Active', 'primary');
+                    startFramePolling();
+                } else {
+                    updateStatus('Failed to start camera: ' + data.message, 'error');
+                }
+            } catch (error) {
+                updateStatus('Error starting camera: ' + error.message, 'error');
+            }
+        });
+
+        stopCameraBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/stop_camera');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    cameraActive = false;
+                    recognitionActive = false;
+                    startCameraBtn.disabled = false;
+                    stopCameraBtn.disabled = true;
+                    startRecognitionBtn.disabled = true;
+                    stopRecognitionBtn.disabled = true;
+                    
+                    stopFramePolling();
+                    hideCameraFeed();
+                    updateStatus('Camera stopped', 'info');
+                    updateStatusIndicator('Ready', 'secondary');
+                } else {
+                    updateStatus('Failed to stop camera: ' + data.message, 'error');
+                }
+            } catch (error) {
+                updateStatus('Error stopping camera: ' + error.message, 'error');
+            }
+        });
+
+        startRecognitionBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/start_recognition');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    recognitionActive = true;
+                    startRecognitionBtn.disabled = true;
+                    stopRecognitionBtn.disabled = false;
+                    updateStatus('Face recognition started', 'success');
+                    updateStatusIndicator('Recognizing...', 'success');
+                } else {
+                    updateStatus('Failed to start recognition: ' + data.message, 'error');
+                }
+            } catch (error) {
+                updateStatus('Error starting recognition: ' + error.message, 'error');
+            }
+        });
+
+        stopRecognitionBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/stop_recognition');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    recognitionActive = false;
+                    startRecognitionBtn.disabled = false;
+                    stopRecognitionBtn.disabled = true;
+                    updateStatus('Face recognition stopped', 'info');
+                    updateStatusIndicator('Camera Active', 'primary');
+                } else {
+                    updateStatus('Failed to stop recognition: ' + data.message, 'error');
+                }
+            } catch (error) {
+                updateStatus('Error stopping recognition: ' + error.message, 'error');
+            }
+        });
+
+        function updateStatus(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.marginBottom = '5px';
+            logEntry.style.fontSize = '0.9rem';
+            logEntry.innerHTML = `<span style="color: ${type === 'error' ? '#ff6b6b' : type === 'success' ? '#28a745' : '#17a2b8'}">[${timestamp}] ${message}</span>`;
+            
+            statusLogs.appendChild(logEntry);
+            statusLogs.scrollTop = statusLogs.scrollHeight;
+        }
+
+        function updateStatusIndicator(text, color) {
+            statusIndicator.innerHTML = `<i class="fas fa-circle text-${color}"></i> ${text}`;
+        }
+
+        function showCameraFeed() {
+            cameraFeed.style.display = 'block';
+            cameraPlaceholder.style.display = 'none';
+        }
+
+        function hideCameraFeed() {
+            cameraFeed.style.display = 'none';
+            cameraPlaceholder.style.display = 'flex';
+        }
+
+        function startFramePolling() {
+            if (frameInterval) {
+                clearInterval(frameInterval);
+            }
+            
+            frameInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/get_camera_frame');
+                    const data = await response.json();
+                    
+                    if (data.status === 'success' && cameraActive) {
+                        cameraFeed.src = 'data:image/jpeg;base64,' + data.frame;
+                        showCameraFeed();
+                    }
+                } catch (error) {
+                    console.error('Error polling frame:', error);
+                }
+            }, 100); // Poll every 100ms
+        }
+
+        function stopFramePolling() {
+            if (frameInterval) {
+                clearInterval(frameInterval);
+                frameInterval = null;
+            }
+        }
+
+        // Initialize
+        updateStatus('System ready. Click "Start Camera" to begin.', 'info');
+    </script>
+</body>
+</html>

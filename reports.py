@@ -7,6 +7,49 @@ import pandas as pd
 import os
 
 
+class ReportManager:
+    """Manage report generation for attendance system"""
+    
+    def generate_report(self, start_date=None, end_date=None, user_id=None, subject=None):
+        """Generate report data for web interface"""
+        db = DatabaseManager()
+        
+        try:
+            if user_id:
+                records = db.get_attendance_by_user(user_id, start_date, end_date)
+                user = db.get_user(user_id)
+                title = f"Attendance Report for {user.name if user else user_id}"
+            elif subject:
+                records = db.get_attendance_by_subject(subject, start_date, end_date)
+                title = f"Attendance Report for {subject}"
+            else:
+                records = db.get_all_attendance()
+                if start_date and end_date:
+                    records = [r for r in records if start_date <= r.date.date() <= end_date]
+                title = "Overall Attendance Report"
+            
+            # Convert to list of dictionaries for JSON response
+            report_data = []
+            for record in records:
+                report_data.append({
+                    'ID': record.id,
+                    'User ID': record.user_id,
+                    'Name': record.name,
+                    'Date': record.date.strftime("%Y-%m-%d"),
+                    'Time': record.date.strftime("%H:%M:%S"),
+                    'Subject': record.subject or "N/A",
+                    'Confidence': f"{record.confidence:.2f}" if record.confidence else "N/A",
+                    'Status': record.status
+                })
+            
+            db.close()
+            return report_data
+            
+        except Exception as e:
+            db.close()
+            raise e
+
+
 def generate_attendance_report(start_date=None, end_date=None, user_id=None, subject=None) -> str:
     """Generate text-based attendance report"""
     db = DatabaseManager()

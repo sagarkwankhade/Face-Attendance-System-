@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="gradient-bg">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark bg-opacity-75">
+            <div class="container">
+                <a class="navbar-brand" href="{{ url_for('index') }}">
+                    <i class="fas fa-user-check me-2"></i>Face Attendance System
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('index') }}">
+                                <i class="fas fa-home me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('attendance') }}">
+                                <i class="fas fa-video me-1"></i>Live Attendance
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('register') }}">
+                                <i class="fas fa-user-plus me-1"></i>Register
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('view_attendance') }}">
+                                <i class="fas fa-list me-1"></i>View Attendance
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('users') }}">
+                                <i class="fas fa-users me-1"></i>Users
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('reports') }}">
+                                <i class="fas fa-file-excel me-1"></i>Reports
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mt-4">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card bg-dark bg-opacity-75 text-white">
+                        <div class="card-body">
+                            <h1 class="card-title text-center mb-4">
+                                <i class="fas fa-user-check me-2"></i>Face Recognition Attendance System
+                            </h1>
+                            
+                            <div class="row text-center">
+                                <div class="col-md-3 mb-3">
+                                    <div class="stat-card">
+                                        <i class="fas fa-users fa-3x mb-3 text-primary"></i>
+                                        <h3 id="total-users">-</h3>
+                                        <p class="mb-0">Total Users</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stat-card">
+                                        <i class="fas fa-user-check fa-3x mb-3 text-success"></i>
+                                        <h3 id="present-today">-</h3>
+                                        <p class="mb-0">Present Today</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stat-card">
+                                        <i class="fas fa-user-times fa-3x mb-3 text-danger"></i>
+                                        <h3 id="absent-today">-</h3>
+                                        <p class="mb-0">Absent Today</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stat-card">
+                                        <i class="fas fa-percentage fa-3x mb-3 text-info"></i>
+                                        <h3 id="attendance-rate">-</h3>
+                                        <p class="mb-0">Attendance Rate</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card bg-secondary bg-opacity-50">
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fas fa-bolt me-2"></i>Quick Actions
+                                            </h5>
+                                            <div class="d-grid gap-2">
+                                                <a href="{{ url_for('attendance') }}" class="btn btn-primary">
+                                                    <i class="fas fa-video me-2"></i>Start Live Attendance
+                                                </a>
+                                                <a href="{{ url_for('register') }}" class="btn btn-success">
+                                                    <i class="fas fa-user-plus me-2"></i>Register New User
+                                                </a>
+                                                <a href="{{ url_for('reports') }}" class="btn btn-info">
+                                                    <i class="fas fa-download me-2"></i>Generate Reports
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-secondary bg-opacity-50">
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fas fa-chart-line me-2"></i>Recent Activity
+                                            </h5>
+                                            <div id="recent-activity" class="activity-feed">
+                                                <div class="text-muted">Loading recent activity...</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark bg-opacity-75 text-white text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">&copy; 2024 Face Recognition Attendance System</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                // Load summary
+                const summaryResponse = await fetch('/api/get_summary');
+                const summaryData = await summaryResponse.json();
+                
+                if (summaryData.status === 'success') {
+                    document.getElementById('present-today').textContent = summaryData.data.present;
+                    document.getElementById('absent-today').textContent = summaryData.data.absent;
+                    
+                    const total = summaryData.data.total;
+                    const rate = total > 0 ? Math.round((summaryData.data.present / total) * 100) : 0;
+                    document.getElementById('attendance-rate').textContent = rate + '%';
+                }
+
+                // Load users
+                const usersResponse = await fetch('/api/get_users');
+                const usersData = await usersResponse.json();
+                
+                if (usersData.status === 'success') {
+                    document.getElementById('total-users').textContent = usersData.data.length;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        // Load recent activity
+        async function loadRecentActivity() {
+            try {
+                const response = await fetch('/api/get_attendance?limit=10');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const activityFeed = document.getElementById('recent-activity');
+                    activityFeed.innerHTML = '';
+                    
+                    if (data.data.length === 0) {
+                        activityFeed.innerHTML = '<div class="text-muted">No recent activity</div>';
+                        return;
+                    }
+                    
+                    data.data.slice(0, 5).forEach(record => {
+                        const activityItem = document.createElement('div');
+                        activityItem.className = 'activity-item mb-2';
+                        activityItem.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-user-check me-2 text-success"></i>
+                                    <strong>${record.name}</strong> marked attendance
+                                </div>
+                                <small class="text-muted">${record.time}</small>
+                            </div>
+                        `;
+                        activityFeed.appendChild(activityItem);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading recent activity:', error);
+            }
+        }
+
+        // Socket event listeners
+        socket.on('attendance_marked', function(data) {
+            loadDashboardData();
+            loadRecentActivity();
+            
+            // Show notification
+            showNotification(`${data.name} marked attendance for ${data.subject}`, 'success');
+        });
+
+        socket.on('user_registered', function(data) {
+            loadDashboardData();
+            showNotification(`New user ${data.name} registered successfully`, 'success');
+        });
+
+        socket.on('user_deleted', function(data) {
+            loadDashboardData();
+            showNotification(`User ${data.user_id} deleted`, 'info');
+        });
+
+        function showNotification(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        // Initialize dashboard
+        loadDashboardData();
+        loadRecentActivity();
+
+        // Refresh data every 30 seconds
+        setInterval(() => {
+            loadDashboardData();
+            loadRecentActivity();
+        }, 30000);
+    </script>
+</body>
+</html>

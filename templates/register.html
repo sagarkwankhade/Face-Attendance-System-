@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration - Face Recognition System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="gradient-bg">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark bg-opacity-75">
+            <div class="container">
+                <a class="navbar-brand" href="{{ url_for('index') }}">
+                    <i class="fas fa-user-check me-2"></i>Face Attendance System
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('index') }}">
+                                <i class="fas fa-home me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('attendance') }}">
+                                <i class="fas fa-video me-1"></i>Live Attendance
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('register') }}">
+                                <i class="fas fa-user-plus me-1"></i>Register
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('view_attendance') }}">
+                                <i class="fas fa-list me-1"></i>View Attendance
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('users') }}">
+                                <i class="fas fa-users me-1"></i>Users
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('reports') }}">
+                                <i class="fas fa-file-excel me-1"></i>Reports
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mt-4">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="card bg-dark bg-opacity-75 text-white">
+                        <div class="card-body">
+                            <h4 class="card-title text-center mb-4">
+                                <i class="fas fa-user-plus me-2"></i>User Registration
+                            </h4>
+                            
+                            <form id="registration-form">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="user-id" class="form-label">Roll No *</label>
+                                        <input type="text" class="form-control" id="user-id" name="user_id" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="name" class="form-label">Full Name *</label>
+                                        <input type="text" class="form-control" id="name" name="name" required>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">Email</label>
+                                        <input type="email" class="form-control" id="email" name="email">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="phone" class="form-label">Phone</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone">
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="department" class="form-label">Department</label>
+                                        <input type="text" class="form-control" id="department" name="department">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="num-samples" class="form-label">Face Samples</label>
+                                        <select class="form-select" id="num-samples" name="num_samples">
+                                            <option value="3">3</option>
+                                            <option value="5" selected>5</option>
+                                            <option value="7">7</option>
+                                            <option value="10">10</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="face-image" class="form-label">Face Image (Optional)</label>
+                                    <input type="file" class="form-control" id="face-image" name="face_image" accept="image/*">
+                                    <div class="form-text">Upload a clear face photo or use camera capture</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="use-camera" checked>
+                                        <label class="form-check-label" for="use-camera">
+                                            Use camera for face capture
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div id="camera-section" class="mb-3">
+                                    <div class="camera-container mb-3">
+                                        <video id="camera-feed" class="camera-feed d-none" autoplay muted></video>
+                                        <canvas id="camera-canvas" class="d-none"></canvas>
+                                        <div id="camera-placeholder" class="camera-placeholder">
+                                            <i class="fas fa-camera fa-3x mb-3"></i>
+                                            <p>Camera feed will appear here</p>
+                                        </div>
+                                    </div>
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                                        <button type="button" id="start-camera-btn" class="btn btn-primary">
+                                            <i class="fas fa-camera me-2"></i>Start Camera
+                                        </button>
+                                        <button type="button" id="capture-face-btn" class="btn btn-success" disabled>
+                                            <i class="fas fa-camera-retro me-2"></i>Capture Face
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-success btn-lg">
+                                        <i class="fas fa-user-plus me-2"></i>Register User
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="registration-status" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let cameraStream = null;
+        let capturedImages = [];
+
+        // DOM elements
+        const registrationForm = document.getElementById('registration-form');
+        const useCameraCheckbox = document.getElementById('use-camera');
+        const cameraSection = document.getElementById('camera-section');
+        const startCameraBtn = document.getElementById('start-camera-btn');
+        const captureFaceBtn = document.getElementById('capture-face-btn');
+        const cameraFeed = document.getElementById('camera-feed');
+        const cameraCanvas = document.getElementById('camera-canvas');
+        const cameraPlaceholder = document.getElementById('camera-placeholder');
+        const registrationStatus = document.getElementById('registration-status');
+
+        // Toggle camera section
+        useCameraCheckbox.addEventListener('change', () => {
+            cameraSection.style.display = useCameraCheckbox.checked ? 'block' : 'none';
+            if (!useCameraCheckbox.checked) {
+                stopCamera();
+            }
+        });
+
+        // Camera controls
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                
+                cameraFeed.srcObject = cameraStream;
+                cameraFeed.classList.remove('d-none');
+                cameraPlaceholder.style.display = 'none';
+                startCameraBtn.disabled = true;
+                captureFaceBtn.disabled = false;
+                
+                showStatus('Camera started. Position your face in the frame.', 'info');
+            } catch (error) {
+                showStatus('Failed to access camera: ' + error.message, 'error');
+            }
+        });
+
+        captureFaceBtn.addEventListener('click', () => {
+            if (cameraStream) {
+                const context = cameraCanvas.getContext('2d');
+                cameraCanvas.width = cameraFeed.videoWidth;
+                cameraCanvas.height = cameraFeed.videoHeight;
+                context.drawImage(cameraFeed, 0, 0);
+                
+                capturedImages.push(cameraCanvas.toDataURL('image/jpeg'));
+                captureFaceBtn.textContent = `Capture Face (${capturedImages.length}/5)`;
+                
+                if (capturedImages.length >= 5) {
+                    captureFaceBtn.disabled = true;
+                    showStatus('All face samples captured. Ready to register.', 'success');
+                } else {
+                    showStatus(`Face sample ${capturedImages.length} captured. ${5 - capturedImages.length} more needed.`, 'info');
+                }
+            }
+        });
+
+        // Form submission
+        registrationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(registrationForm);
+            
+            // Validate required fields
+            if (!formData.get('user_id') || !formData.get('name')) {
+                showStatus('Roll No and Name are required fields.', 'error');
+                return;
+            }
+            
+            // Check if we have enough face samples or uploaded image
+            if (useCameraCheckbox.checked && capturedImages.length < 5) {
+                showStatus('Please capture at least 5 face samples.', 'error');
+                return;
+            }
+            
+            if (!useCameraCheckbox.checked && !formData.get('face_image')) {
+                showStatus('Please upload a face image or use camera capture.', 'error');
+                return;
+            }
+            
+            try {
+                showStatus('Registering user... Please wait.', 'info');
+                
+                const response = await fetch('/api/register_user', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showStatus(result.message, 'success');
+                    registrationForm.reset();
+                    capturedImages = [];
+                    captureFaceBtn.textContent = 'Capture Face';
+                    captureFaceBtn.disabled = true;
+                    stopCamera();
+                    
+                    // Redirect to dashboard after successful registration
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                } else {
+                    showStatus(result.message, 'error');
+                }
+            } catch (error) {
+                showStatus('Error during registration: ' + error.message, 'error');
+            }
+        });
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            cameraFeed.classList.add('d-none');
+            cameraPlaceholder.style.display = 'flex';
+            startCameraBtn.disabled = false;
+            captureFaceBtn.disabled = true;
+        }
+
+        function showStatus(message, type) {
+            const alertClass = type === 'error' ? 'alert-danger' : 
+                              type === 'success' ? 'alert-success' : 'alert-info';
+            
+            registrationStatus.innerHTML = `
+                <div class="alert ${alertClass} alert-dismissible fade show">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                const alert = registrationStatus.querySelector('.alert');
+                if (alert) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+        });
+    </script>
+</body>
+</html>
